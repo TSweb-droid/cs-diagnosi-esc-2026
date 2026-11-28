@@ -1,0 +1,371 @@
+<!doctype html><html lang="en"><head><title>CS Criteria Explorer</title><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single screen on desktop; column 1 dysfunction + haemodynamics, column 2 hypoperfusion, column 3 verdict. Below 1000px wide or 620px high it reverts to vertical scrolling */
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --ink:#16202b; --muted:#5a6573; --line:#d7dde4; --soft:#eef1f5;
+  --hemo:#2c6a99; --hemo-bg:#e3eef7;
+  --card:#a5710c; --card-bg:#f8eed8;
+  --perf:#bb3b35; --perf-bg:#f8e3e1;
+  --ok:#2b7a4b; --ok-bg:#e1f1e7; --no:#8f3a32; --no-bg:#f6e4e2; --warn:#94600a; --warn-bg:#fbf0d9;
+  --f-display:"Newsreader",Georgia,"Times New Roman",serif;
+  --f-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161c; --surface:#19212a; --ink:#e6ebf0; --muted:#9aa6b3; --line:#2c3743; --soft:#212b36;
+  --hemo:#7fb5de; --hemo-bg:#1b2c3b; --card:#e2b357; --card-bg:#33291a; --perf:#ee8c84; --perf-bg:#3a2224;
+  --ok:#78c896; --ok-bg:#1b3326; --no:#ef9a91; --no-bg:#3a2222; --warn:#e8b55a; --warn-bg:#3a2f1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161c; --surface:#19212a; --ink:#e6ebf0; --muted:#9aa6b3; --line:#2c3743; --soft:#212b36;
+  --hemo:#7fb5de; --hemo-bg:#1b2c3b; --card:#e2b357; --card-bg:#33291a; --perf:#ee8c84; --perf-bg:#3a2224;
+  --ok:#78c896; --ok-bg:#1b3326; --no:#ef9a91; --no-bg:#3a2222; --warn:#e8b55a; --warn-bg:#3a2f1a; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:13.5px;line-height:1.4;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px}
+.wrap{max-width:1600px;height:100%;margin:0 auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px}
+header{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{font-family:var(--f-display);font-weight:600;font-size:24px;line-height:1.15;margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.presets .lab{font-size:12.5px;color:var(--muted);margin-right:2px}
+button{font:inherit;cursor:pointer}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 11px;font-size:12.5px}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.reset{background:transparent;color:var(--muted)}
+button:focus-visible,label:focus-within{outline:2px solid var(--hemo);outline-offset:1px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr);gap:12px;min-height:0}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0;overflow:auto}
+.pillar{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.p-perf{flex:1}
+.pillar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.pillar-head h2{font-family:var(--f-display);font-weight:600;font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none}
+.p-hemo .dot{background:var(--hemo)} .p-card .dot{background:var(--card)} .p-perf .dot{background:var(--perf)}
+.rule{font-size:12px;color:var(--muted);padding:6px 12px 0}
+.pill{font-family:var(--f-mono);font-size:11.5px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill.yes{background:var(--ok-bg);color:var(--ok)} .pill.no{background:var(--no-bg);color:var(--no)}
+.body{padding:4px 8px 8px;display:flex;flex-direction:column;gap:1px}
+.sub{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:5px 4px 1px}
+.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 6px;border-radius:6px;cursor:pointer}
+.opt:hover{background:var(--soft)}
+.opt input{margin:2px 0 0;flex:none;width:15px;height:15px}
+.p-hemo .opt input{accent-color:var(--hemo)} .p-card .opt input{accent-color:var(--card)} .p-perf .opt input{accent-color:var(--perf)}
+.opt .t{display:flex;flex-direction:column;min-width:0}
+.opt .t b{font-weight:500}
+.opt .t small{color:var(--muted);font-size:11.5px}
+.opt.locked{opacity:.55;cursor:not-allowed}
+.code{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);margin-right:4px}
+.tagR{font-family:var(--f-mono);font-size:10.5px;border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:5px;color:var(--muted)}
+.row4{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:0 2px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+.toggle{display:flex;gap:8px;align-items:center;background:var(--hemo-bg);border-radius:7px;padding:5px 9px;margin:4px 0 2px;cursor:pointer}
+.toggle input{accent-color:var(--hemo);width:15px;height:15px;margin:0}
+.toggle span{font-size:12.5px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.top{display:grid;grid-template-columns:clamp(220px,19vw,300px) minmax(0,1fr);gap:14px;align-items:center}
+.verdict{display:flex;flex-direction:column;gap:4px;min-width:0}
+.verdict .area{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+.verdict h3{font-family:var(--f-display);font-weight:600;font-size:21px;line-height:1.15;margin:0;text-wrap:balance}
+.verdict p{margin:0;color:var(--muted);font-size:12.5px}
+.venn{width:100%;max-width:300px;height:auto;display:block}
+.combo{font-family:var(--f-mono);font-size:12px;display:flex;flex-wrap:wrap;gap:5px}
+.combo span{padding:1px 7px;border-radius:5px;background:var(--soft)}
+.combo span.on{background:var(--hemo-bg);color:var(--hemo)}
+.combo span.off{text-decoration:line-through;color:var(--muted)}
+.hmsg{margin:6px 0 0;font-size:12.5px;color:var(--muted)}
+table.fw{width:100%;border-collapse:collapse;font-size:12.5px}
+table.fw th{text-align:left;font-weight:500;padding:4px 8px 4px 0;vertical-align:top;width:34%;white-space:nowrap}
+table.fw td{padding:4px 0;vertical-align:top}
+table.fw tr+tr th,table.fw tr+tr td{border-top:1px solid var(--line)}
+table.fw td small{display:block;color:var(--muted);font-size:11.5px}
+.notes{display:flex;flex-direction:column;gap:5px;margin:0;padding:0;list-style:none}
+.notes li{font-size:12px;padding:5px 8px;border-radius:6px;background:var(--soft)}
+.notes li.w{background:var(--warn-bg)}
+.notes li.w strong{color:var(--warn)}
+.notes li strong{font-weight:600}
+h4{font-family:var(--f-mono);font-weight:500;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.fwhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 6px}
+.fwhead h4{margin:0}
+.switch{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:2px 0;color:var(--ink);font-size:12.5px}
+.switch .track{position:relative;width:32px;height:18px;border-radius:999px;background:var(--line);flex:none;transition:background .15s}
+.switch .knob{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+.switch[aria-checked="true"] .track{background:var(--hemo)}
+.switch[aria-checked="true"] .knob{left:16px}
+.switch:focus-visible{outline:2px solid var(--hemo);outline-offset:2px;border-radius:4px}
+.hidden-note{font-size:12px;color:var(--muted);margin:6px 0 0}
+footer{font-size:11px;color:var(--muted);line-height:1.35}
+footer .n{font-family:var(--f-mono);color:var(--ink);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){.vmark{transition:transform .25s ease}}
+@media (max-width:1000px),(max-height:620px){
+  html,body{height:auto}
+  .wrap{height:auto;grid-template-rows:none}
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .col{overflow:visible}
+}
+@media (max-width:480px){.top{grid-template-columns:minmax(0,1fr)}.venn{margin:0 auto;max-width:220px}.cols{grid-template-columns:1fr}.row4{grid-template-columns:repeat(2,auto)}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Cardiogenic shock criteria explorer</h1>
+  <span class="eyebrow">Masterclass · ESC 2026 criteria, Table 3</span>
+</header>
+
+<div class="presets" id="presets">
+  <span class="lab">Scenarios:</span>
+  <button class="chip" data-p="classico">Classic AMI-CS</button>
+  <button class="chip" data-p="normoteso">Normotensive CS</button>
+  <button class="chip" data-p="noradr">Already on norepinephrine</button>
+  <button class="chip" data-p="misto">Mixed vasoplegic shock</button>
+  <button class="chip" data-p="cardiorenale">Congestive cardiorenal</button>
+  <button class="chip" data-p="escape">Heart failure without shock</button>
+  <button class="chip" data-p="tamponamento">Tamponade</button>
+  <button class="chip reset" id="reset">Reset</button>
+</div>
+
+<div class="grid">
+<div class="col inputs">
+<section class="pillar p-card" aria-labelledby="h-card">
+  <div class="pillar-head"><h2 id="h-card"><span class="dot"></span>Cardiac dysfunction</h2><span class="pill no" id="st-card">not met</span></div>
+  <div class="rule">At least one element, with mandatory exclusion of obstructive shock.</div>
+  <div class="body">
+    <div class="sub">Severe ventricular dysfunction</div>
+    <div class="row4">
+      <label class="opt"><input type="radio" name="vent" id="v-none" value="none"><span class="t"><b>None</b></span></label>
+      <label class="opt"><input type="radio" name="vent" id="v-lv" value="lv"><span class="t"><b>Left</b></span></label>
+      <label class="opt"><input type="radio" name="vent" id="v-rv" value="rv"><span class="t"><b>Right</b></span></label>
+      <label class="opt"><input type="radio" name="vent" id="v-biv" value="biv"><span class="t"><b>Biventricular</b></span></label>
+    </div>
+    <div class="sub">Other elements</div>
+    <label class="opt"><input type="checkbox" id="c-valv"><span class="t"><b>Severe valvular disease</b></span></label>
+    <label class="opt"><input type="checkbox" id="c-mech"><span class="t"><b>Mechanical complication</b><small>Septal, papillary muscle or free-wall rupture</small></span></label>
+    <label class="opt"><input type="checkbox" id="c-va"><span class="t"><b>Recurrent or persistent ventricular arrhythmias</b></span></label>
+    <div class="sub">Mandatory condition</div>
+    <label class="opt"><input type="checkbox" id="c-obs"><span class="t"><b>Obstructive shock excluded</b><small>For example cardiac tamponade</small></span></label>
+  </div>
+</section>
+
+<section class="pillar p-hemo" aria-labelledby="h-hemo">
+  <div class="pillar-head"><h2 id="h-hemo"><span class="dot"></span>Haemodynamic abnormalities</h2><span class="pill no" id="st-hemo">not met</span></div>
+  <div class="rule">At least two of the three criteria.</div>
+  <div class="body">
+    <label class="toggle"><input type="checkbox" id="h-vaso"><span>Patient already on vasoactive drugs</span></label>
+    <label class="opt" id="o-pa"><input type="checkbox" id="h-pa"><span class="t"><b><span class="code">I</span>BP</b><small>SBP &lt;90 and/or MAP &lt;65 mmHg for &gt;30 min, or higher values on vasoactive drugs</small></span></label>
+    <label class="opt"><input type="checkbox" id="h-press"><span class="t"><b><span class="code">II</span>Raised left and/or right filling pressures</b><small>Clinical examination, imaging or direct measurement (CVP &gt;12, PAWP &gt;18 mmHg)</small></span></label>
+    <label class="opt" id="o-ic"><input type="checkbox" id="h-ic"><span class="t"><b><span class="code">III</span>CI &lt;2.2 L/min/m²</b><small id="ic-note">Without vasoactive drugs; echocardiography or pulmonary artery catheter</small></span></label>
+  </div>
+</section>
+</div>
+
+<div class="col">
+<section class="pillar p-perf" aria-labelledby="h-perf">
+  <div class="pillar-head"><h2 id="h-perf"><span class="dot"></span>Hypoperfusion at rest</h2><span class="pill no" id="st-perf">not met</span></div>
+  <div class="rule">At least one clinical sign and at least one metabolic parameter. Oliguria, BE and creatinine <span class="tagR">R</span> count as a single element.</div>
+  <div class="body">
+    <div class="sub">Clinical signs</div>
+    <label class="opt"><input type="checkbox" id="k-skin"><span class="t"><b>Skin changes</b><small>Cold, clammy skin, mottling ≥2 and/or CRT &gt;3 s</small></span></label>
+    <label class="opt"><input type="checkbox" id="k-mind"><span class="t"><b>Altered mental status or agitation</b><small>New onset</small></span></label>
+    <label class="opt"><input type="checkbox" id="k-olig"><span class="t"><b>Oliguria &lt;0.5 mL/kg/h<span class="tagR">R</span></b></span></label>
+    <div class="sub">Metabolic parameters</div>
+    <label class="opt"><input type="checkbox" id="m-lac"><span class="t"><b>Lactate &gt;2.0 mmol/L</b></span></label>
+    <label class="opt"><input type="checkbox" id="m-svo2"><span class="t"><b>Low ScvO₂ or SvO₂</b><small>Typically &lt;55%</small></span></label>
+    <label class="opt"><input type="checkbox" id="m-be"><span class="t"><b>BE ≤ −2<span class="tagR">R</span></b></span></label>
+    <label class="opt"><input type="checkbox" id="m-cre"><span class="t"><b>Rising creatinine<span class="tagR">R</span></b><small>&gt;1.5× baseline or +0.3 mg/dL</small></span></label>
+    <label class="opt"><input type="checkbox" id="m-alt"><span class="t"><b>Transaminases &gt;2× normal</b></span></label>
+    <label class="opt"><input type="checkbox" id="m-glu"><span class="t"><b>Spontaneous hypoglycaemia</b><small>Not caused by glucose-lowering agents</small></span></label>
+    <label class="opt"><input type="checkbox" id="m-dco2"><span class="t"><b>ΔPv-aCO₂ &gt;6 mmHg</b></span></label>
+    <label class="opt"><input type="checkbox" id="m-ratio"><span class="t"><b>ΔPv-aCO₂ / ΔCa-vO₂ &gt;1.4</b></span></label>
+  </div>
+</section>
+</div>
+
+<div class="col result" aria-live="polite">
+  <div class="panel top">
+    <svg class="venn" viewBox="30 26 260 248" role="img" aria-label="Patient position in the three-pillar diagram">
+      <circle id="vc-h" cx="120" cy="115" r="82" stroke-width="1.6"/>
+      <circle id="vc-c" cx="200" cy="115" r="82" stroke-width="1.6"/>
+      <circle id="vc-p" cx="160" cy="185" r="82" stroke-width="1.6"/>
+      <g class="vmark" id="vmark"><circle r="15" fill="var(--ink)"/><text id="vmark-n" text-anchor="middle" dominant-baseline="central" style="fill:var(--bg);font-family:var(--f-mono);font-size:15px">4</text></g>
+    </svg>
+    <div class="verdict">
+      <span class="area" id="r-area">Area 4</span>
+      <h3 id="r-title">Cardiogenic shock</h3>
+      <p id="r-desc"></p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h4>Haemodynamic combination</h4>
+    <div class="combo" id="r-combo"></div>
+    <p class="hmsg" id="r-hemo-msg"></p>
+  </div>
+
+  <div class="panel">
+    <div class="fwhead"><h4>Classification across frameworks</h4>
+      <button type="button" class="switch" id="sw-stadi" role="switch" aria-checked="true"><span class="track"><span class="knob"></span></span><span>SCAI 2026 and CSWG 2026 stages</span></button></div>
+    <table class="fw"><tbody id="r-fw"></tbody></table>
+    <p class="hidden-note" id="fw-hidden" hidden>SCAI 2026 and CSWG 2026 stages hidden.</p>
+  </div>
+
+  <div class="panel">
+    <h4>Clauses and caveats</h4>
+    <ul class="notes" id="r-notes"></ul>
+  </div>
+</div>
+</div>
+
+<footer>Combinations that satisfy each pillar: hypoperfusion <span class="n">1,782</span>, dysfunction <span class="n">31</span>, haemodynamics <span class="n">4</span>; CS configurations <span class="n">220,968</span> of <span class="n">524,288</span>. ESC 2026 criteria (Table 3); SHARC (Waksman 2023), SCAI 2026 (Baran, JSCAI 2026, with checklist S5) and CSWG 2026 (Ton, J Card Fail 2026, pre-proof) approximated: for CSWG, SBP 60–89 mmHg, lactate 2–5 mmol/L and 1–2 drugs or devices are assumed; for SCAI the stage follows Table 2 and stage D requires the trajectory, which is not modelled; stage E and arrest not modelled. For full staging: tsweb-droid.github.io/shock-staging-2026/en/. Ventricular arrhythmias treated as an alternative criterion. Teaching tool, not for clinical use.</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const CB=['c-valv','c-mech','c-va','c-obs','h-vaso','h-pa','h-press','h-ic','k-skin','k-mind','k-olig','m-lac','m-svo2','m-be','m-cre','m-alt','m-glu','m-dco2','m-ratio'];
+const RENAL=new Set(['k-olig','m-be','m-cre']);
+const CLIN=['k-skin','k-mind','k-olig'];
+const MET=['m-lac','m-svo2','m-be','m-cre','m-alt','m-glu','m-dco2','m-ratio'];
+const FLOW=new Set(['m-lac','m-svo2','m-dco2','m-ratio']);
+// Hypoperfusion markers that SCAI 2026 places in stage C (Table 2): for SCAI one is enough.
+// Low ScvO2/SvO2: in Table 2 it is a stage B finding (PA sat <60%), not C. Mild BE: in Table 2 it appears only in E (deficit >10).
+const SCAI_HYPO=['k-skin','k-mind','k-olig','m-lac','m-cre','m-alt'];
+const NAMES={'k-skin':'skin','k-mind':'mental status','k-olig':'oliguria','m-lac':'lactate','m-svo2':'ScvO₂','m-be':'BE','m-cre':'creatinine','m-alt':'transaminases','m-glu':'hypoglycaemia','m-dco2':'ΔPCO₂','m-ratio':'ΔPCO₂/ΔCavO₂ ratio'};
+
+const AREAS={
+ '111':[4,'Cardiogenic shock','All three pillars met. Check the causal link: dysfunction commensurate with the shock state and pressures not due to hypovolaemia.'],
+ '110':[3,'Heart failure without shock','Haemodynamic abnormalities and cardiac dysfunction without hypoperfusion at rest.'],
+ '101':[5,'Non-cardiogenic shock','Haemodynamic abnormalities and hypoperfusion without a valid dysfunction criterion, obstructive shock included.'],
+ '011':[6,'Hypoperfusion with incomplete haemodynamics','Dysfunction and hypoperfusion with fewer than two haemodynamic criteria. Not CS according to ESC.'],
+ '100':[1,'Haemodynamic abnormalities only','No severe cardiac dysfunction and no hypoperfusion.'],
+ '010':[2,'Compensated cardiac dysfunction','Severe dysfunction without haemodynamic abnormalities or hypoperfusion.'],
+ '001':[7,'Hypoperfusion only','Isolated hypoperfusion markers: look for non-circulatory causes.'],
+ '000':[0,'No pillar met','Select the criteria present or choose a scenario.']
+};
+const POS={'111':[160,140],'110':[160,78],'101':[113,165],'011':[207,165],'100':[80,100],'010':[240,100],'001':[160,232],'000':[52,255]};
+
+const PRESETS={
+ classico:{vent:'lv',on:['c-obs','h-pa','h-press','h-ic','k-skin','m-lac']},
+ normoteso:{vent:'lv',on:['c-obs','h-press','h-ic','k-skin','m-lac']},
+ noradr:{vent:'lv',on:['c-obs','h-vaso','h-press','k-mind','m-lac']},
+ misto:{vent:'lv',on:['c-obs','h-vaso','k-skin','m-lac']},
+ cardiorenale:{vent:'biv',on:['c-obs','h-press','k-olig','m-cre']},
+ escape:{vent:'lv',on:['c-obs','h-press','h-ic']},
+ tamponamento:{vent:'none',on:['h-pa','h-press','h-ic','k-skin','m-lac']}
+};
+
+let showStages=true;
+function v(id){return $(id).checked}
+function vent(){const r=document.querySelector('input[name="vent"]:checked');return r?r.value:'none'}
+
+function render(){
+  const vaso=v('h-vaso');
+  const pa=$('h-pa'), ic=$('h-ic');
+  if(vaso){pa.checked=true;pa.disabled=true;ic.checked=false;ic.disabled=true;
+    $('o-pa').classList.add('locked');$('o-ic').classList.add('locked');
+    $('ic-note').textContent='Not computable: requires a measurement without vasoactive drugs';}
+  else{pa.disabled=false;ic.disabled=false;$('o-pa').classList.remove('locked');$('o-ic').classList.remove('locked');
+    $('ic-note').textContent='Without vasoactive drugs; echocardiography or pulmonary artery catheter';}
+
+  const ve=vent(), anyCard=ve!=='none'||v('c-valv')||v('c-mech')||v('c-va'), obs=v('c-obs');
+  const card=anyCard&&obs;
+  const I=v('h-pa'), II=v('h-press'), III=v('h-ic')&&!vaso;
+  const nH=(I?1:0)+(II?1:0)+(III?1:0), hemo=nH>=2;
+  const C=CLIN.filter(v), M=MET.filter(v);
+  let perf=false; for(const c of C){for(const m of M){if(!(RENAL.has(c)&&RENAL.has(m)))perf=true}}
+  const key=`${hemo?1:0}${card?1:0}${perf?1:0}`;
+
+  setPill('st-card',card); setPill('st-hemo',hemo); setPill('st-perf',perf);
+  const a=AREAS[key];
+  $('r-area').textContent=a[0]?`Diagram area ${a[0]}`:'Outside the diagram';
+  $('r-title').textContent=a[1]; $('r-desc').textContent=a[2];
+  $('vmark').setAttribute('transform',`translate(${POS[key][0]},${POS[key][1]})`);
+  $('vmark-n').textContent=a[0]||'–';
+  paint('vc-h',hemo,'--hemo'); paint('vc-c',card,'--card'); paint('vc-p',perf,'--perf');
+
+  const ii=(on,t)=>`<span class="${on?'on':'off'}">${t} ${on?'✓':'✗'}</span>`;
+  $('r-combo').innerHTML=ii(I,'BP')+ii(II,'Pressures')+(vaso?'<span class="off">CI n/c</span>':ii(III,'CI'));
+  $('r-hemo-msg').textContent=hemoMsg(I,II,III,vaso);
+
+  const fw=[];
+  fw.push(['ESC 2026',key==='111'?'Cardiogenic shock':'Not cardiogenic shock','']);
+  let sh='Not cardiogenic shock', shs='';
+  if(card&&perf){sh='Cardiogenic shock'; shs=I?'Clinical-trial definition met; the clinical-practice definition requires no haemodynamic criteria.':'Normotensive subtype, after excluding alternative causes.'}
+  fw.push(['SHARC 2023',sh,shs]);
+  const scHypo=SCAI_HYPO.some(v);
+  const sc=scai(card,perf,scHypo,I,II,III,vaso,v('m-lac'),v('m-svo2'));
+  if(showStages){fw.push(['SCAI 2026',sc[0],sc[1]]); fw.push(['CSWG 2026',sc[2],sc[3]]);}
+  $('fw-hidden').hidden=showStages;
+  $('r-fw').innerHTML=fw.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}${r[2]?`<small>${r[2]}</small>`:''}</td></tr>`).join('');
+
+  const n=[];
+  if(anyCard&&!obs) n.push(['w','Obstructive shock not excluded','The dysfunction pillar is not met until an obstructive cause is excluded.']);
+  const rSel=[...C,...M].filter(x=>RENAL.has(x));
+  if(rSel.length>1) n.push([perf?'':'w','Renal clause',`${rSel.map(x=>NAMES[x]).join(', ')} count as a single element.`+(perf?'':' On their own they are not enough.')]);
+  if(C.length&&!M.length) n.push(['w','Metabolic parameter missing','At least one metabolic parameter is needed in addition to the clinical sign.']);
+  if(M.length&&!C.length) n.push(['w','Clinical sign missing','Laboratory markers alone are not enough: a clinical sign is always required.']);
+  if(perf&&II&&!M.some(x=>FLOW.has(x))) n.push(['w','Possible congestive confounder','Hypoperfusion based only on organ markers with raised pressures: assess lactate, ScvO₂ or ΔPCO₂.']);
+  if(v('m-glu')) n.push(['','Hypoglycaemia','Rule out glucose-lowering agents and beta-blocker poisoning.']);
+  if(v('m-lac')&&vaso) n.push(['','Lactate on vasoactive drugs','If the drug is epinephrine, lactate also rises through β₂-mediated aerobic glycolysis.']);
+  if(showStages&&/^[A-E]$/.test(sc[0])&&/^[A-E]$/.test(sc[2])&&sc[0]!==sc[2]) n.push(['w','Staging discordance',`SCAI 2026 stage ${sc[0]}, CSWG 2026 stage ${sc[2]}.`+(key==='111'&&sc[2]==='A'?' Cardiogenic shock for ESC, but CSWG 2026 stages only on SBP and lactate.':'')]);
+  if(showStages&&card&&(v('m-svo2')||v('m-be'))) n.push(['','ScvO₂ and BE in SCAI 2026','Table 1 lists them among findings associated with hypoperfusion, but Table 2 places PA sat <60% in stage B and base deficit only in stage E (>10 mEq/L). Here the stage follows Table 2.']);
+  if(showStages&&card&&scHypo&&!perf) n.push(['w','Hypoperfusion: SCAI and ESC differ','For SCAI 2026 one hypoperfusion marker is enough; ESC requires a clinical sign and a metabolic parameter. The patient is SCAI C without meeting the ESC pillar.']);
+  if(v('m-lac')&&showStages) n.push(['','Lactate threshold','ESC 2026 and SCAI checklist S5: >2.0 mmol/L. SCAI 2026 Table 2: ≥2 mmol/L. A value of 2.0 falls in different zones.']);
+  if(!n.length) n.push(['','No active clause','This configuration triggers no specific exclusions or caveats.']);
+  $('r-notes').innerHTML=n.map(x=>`<li class="${x[0]}"><strong>${x[1]}.</strong> ${x[2]}</li>`).join('');
+}
+
+function hemoMsg(I,II,III,vaso){
+  if(I&&II&&III) return 'Cold-wet hypotensive (Forrester IV): the reference phenotype.';
+  if(I&&II) return vaso?'CI not computable on vasoactive drugs: the diagnosis rests on BP and congestion.':'CI ≥2.2 with low BP and congestion: contradicts the low CI that ESC treats as essential. Suspect mixed shock or measurement error (VSD, severe TR).';
+  if(I&&III) return 'Cold-dry hypotensive: rule out hypovolaemia with a fluid challenge or passive leg raising.';
+  if(II&&III) return 'Normotensive, congested, low output: only hypoperfusion separates it from advanced heart failure.';
+  if(I) return vaso?'On vasoactive drugs without congestion CI is not computable: the pillar cannot be met.':'Isolated hypotension: with hypoperfusion, think of mixed or vasoplegic shock.';
+  if(II) return 'Congestion only: organ dysfunction may be congestive rather than low-output.';
+  if(III) return 'Low CI only: cold-dry normotensive (Forrester III). Rule out low output from inadequate preload.';
+  return 'No haemodynamic criterion selected.';
+}
+
+function scai(card,perf,scHypo,I,II,III,vaso,lac,svo2){
+  const nc='ESC cardiac pillar not met: CSWG and SCAI assume a cardiac origin without their own criteria to verify it.';
+  if(!card) return ['Not calculated',nc,'Not calculated',nc];
+  let s26;
+  if(scHypo) s26=vaso
+    ?['C or D','Hypoperfusion: C. D only if it worsens at 2–3 h or fails to improve at 4–6 h after the initial strategy; therapy alone does not define the stage.']
+    :['C',perf?'Hypoperfusion, with or without hypotension.':'Hypoperfusion for SCAI, where one marker is enough, even though the ESC pillar is not met.'];
+  else if(vaso) s26=['C or B','C if support is needed to maintain perfusion after shock (recovery pathway; Figure 1, checklist S5). Otherwise B: therapy alone does not define the stage.'];
+  else if(I) s26=['B','Haemodynamic instability without hypoperfusion. If the ESC criterion is met only by MAP 60–64 with SBP ≥90, there is no hypotension for SCAI (MAP <60).'];
+  else if(II||III||svo2) s26=['B','Abnormal haemodynamics without hypoperfusion: '+[III?'CI <2.2':'',II?'raised filling pressures (checklist S5)':'',svo2?'low venous saturation (PA sat <60%, Table 2)':''].filter(Boolean).join(', ')+'.'];
+  else s26=['A','At risk.'];
+  let cs;
+  if(vaso) cs=lac?['D','D(2): 1–2 drugs or devices with lactate >2.']:['C or D','C(2) if SBP ≥90 on therapy; D(2) if SBP 60–89.'];
+  else if(I&&lac) cs=['C','C(1): SBP 60–89 and lactate >2–5, without support.'];
+  else if(I) cs=['B','SBP 60–89 with lactate ≤2. If ESC hypotension is due only to MAP <65 with SBP ≥90: A.'];
+  else if(lac) cs=['B','Lactate >2–5 without hypotension: for SCAI 2026 this is C instead.'];
+  else cs=['A','“No CS”: '+(perf||scHypo?'without lactate >2, hypoperfusion does not enter the matrix, which uses only SBP and lactate.':'SBP ≥90, lactate ≤2, no support.')];
+  return [s26[0],s26[1],cs[0],cs[1]];
+}
+
+function setPill(id,ok){const e=$(id);e.className='pill '+(ok?'yes':'no');e.textContent=ok?'met':'not met'}
+function paint(id,on,tok){const e=$(id), col=`var(${tok})`;
+  e.setAttribute('fill',on?col:'none'); e.setAttribute('fill-opacity',on?'0.22':'0');
+  e.setAttribute('stroke',col); e.setAttribute('stroke-dasharray',on?'':'5 5');}
+
+function load(p){
+  CB.forEach(id=>{$(id).checked=false});
+  const r=$('v-'+(p.vent||'none')); if(r) r.checked=true;
+  (p.on||[]).forEach(id=>{$(id).checked=true});
+  render();
+}
+function markPreset(k){document.querySelectorAll('#presets [data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===k?'true':'false'))}
+
+document.querySelectorAll('#presets [data-p]').forEach(b=>b.addEventListener('click',()=>{load(PRESETS[b.dataset.p]);markPreset(b.dataset.p)}));
+$('reset').addEventListener('click',()=>{load({vent:'none',on:['c-obs']});markPreset('')});
+document.querySelectorAll('.grid input').forEach(i=>i.addEventListener('change',()=>{render();markPreset('')}));
+$('sw-stadi').addEventListener('click',()=>{showStages=!showStages;$('sw-stadi').setAttribute('aria-checked',String(showStages));render()});
+load(PRESETS.classico); markPreset('classico');
+</script>
+
+</body></html>
